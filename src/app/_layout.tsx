@@ -12,6 +12,9 @@ import { AuthProvider, useAuth } from "../features/auth/AuthProvider";
 import { FlowProvider } from "../features/interfaces/Flow";
 import { colors } from "../theme";
 import { NetworkSecurityGate } from "../components/NetworkSecurityGate";
+import { KeyboardLayout } from '../components/KeyboardLayout';
+import { ClientActivityProvider } from '../features/account/ClientActivityProvider';
+import { PaymentReturnProvider } from '../features/commerce/PaymentReturnProvider';
 function Navigator() {
   const { token, restoring } = useAuth();
   if (restoring)
@@ -77,14 +80,20 @@ export default function RootLayout() {
     );
   return (
     <SafeAreaProvider>
+      <KeyboardLayout>
       <NetworkSecurityGate>
       <AuthProvider>
         <FlowProvider>
+          <ClientActivityProvider>
+          <PaymentReturnProvider>
           <StatusBar style="dark" />
           <Navigator />
+          </PaymentReturnProvider>
+          </ClientActivityProvider>
         </FlowProvider>
       </AuthProvider>
       </NetworkSecurityGate>
+      </KeyboardLayout>
     </SafeAreaProvider>
   );
 }

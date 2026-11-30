@@ -74,6 +74,7 @@ export function CatalogScreen({ kind }: { kind: "services" | "products" }) {
   const { token } = useAuth();
   const catalog = useCatalog(kind);
   const [search, setSearch] = useState("");
+  const [voiceMessage, setVoiceMessage] = useState('');
   const [category, setCategory] = useState("Todos");
   const services = kind === "services";
   const categories = [
@@ -90,15 +91,10 @@ export function CatalogScreen({ kind }: { kind: "services" | "products" }) {
   return (
     <Page
       title={services ? "Servicios" : "Productos"}
-      subtitle={
-        services
-          ? "Encuentra tu próximo cuidado."
-          : "Tu rutina, con calidad profesional."
-      }
       screen={kind}
       scroll={false}
     >
-      <Field
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}><View style={{ flex: 1 }}><Field
         label="Buscar"
         icon="search"
         placeholder={
@@ -106,9 +102,9 @@ export function CatalogScreen({ kind }: { kind: "services" | "products" }) {
         }
         value={search}
         onChangeText={setSearch}
-      />
+      /></View><VoiceSearch compact onResult={setSearch} onMessage={setVoiceMessage} /></View>
+      {!!voiceMessage && <Body muted>{voiceMessage}</Body>}
       <Chips values={categories} value={category} onChange={setCategory} />
-      <VoiceSearch onResult={setSearch} />
       {catalog.loading ? (
         <ActivityIndicator
           accessibilityLabel="Cargando catálogo"

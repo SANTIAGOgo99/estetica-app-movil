@@ -21,6 +21,7 @@ import { useAuth } from "../auth/AuthProvider";
 import { useRemote } from "../api/useRemote";
 import { DepositPayment } from './DepositPayment';
 import { AppointmentActions } from './AppointmentActions';
+import { decodeBookingStaff } from './staff';
 import {
   decodeSlots,
   mexicoDates,
@@ -41,6 +42,7 @@ export function BookingScreen() {
   const pending = useRef(false);
   const [paymentActive,setPaymentActive]=useState(false);
   const [dates] = useState(mexicoDates);
+  const [stylistSelection, setStylistSelection] = useState<{ service: number; id: number | null } | null>(null);
   const { service: id } = useLocalSearchParams<{ service?: string }>();
   const detail = useRemote(
     id && /^\d+$/.test(id) && Number(id) > 0 ? "/services/" + Number(id) : null,
@@ -48,9 +50,12 @@ export function BookingScreen() {
     decodeItem,
   );
   const service = id ? detail.data : flow.service;
+  const staff = useRemote(service && auth.token ? '/agenda/booking?service_id=' + service.id : null, auth.token, decodeBookingStaff);
+  const stylistId = stylistSelection?.service === service?.id ? stylistSelection?.id ?? undefined : undefined;
+  const validStylist = stylistId === undefined || !!staff.data?.some(person => person.id === stylistId);
   const availability = useRemote(
-    date && service && auth.token
-      ? "/appointments/slots?date=" + date + "&service_id=" + service.id
+    date && service && auth.token && validStylist
+      ? "/appointments/slots?date=" + date + "&service_id=" + service.id + (stylistId ? '&stylist_id=' + stylistId : '')
       : null,
     auth.token,
     decodeSlots,
@@ -61,7 +66,7 @@ export function BookingScreen() {
   const quote=availability.data?.quote;
   const requiresDeposit=quote?.required===true;
   async function reserve() {
-    if (pending.current || !auth.token || !service || !slot || !date || requiresDeposit) return;
+    if (pending.current || !auth.token || !service || !slot || !date || requiresDeposit || !validStylist || staff.loading || staff.error) return;
     pending.current = true;
     setSaving(true);
     setError(null);
@@ -70,8 +75,10 @@ export function BookingScreen() {
         auth.token,
         slot.date,
         service.id,
+        fetch,
+        stylistId,
       );
-      flow.setBooking({ ...result, service, date, time: slot.time });
+      flow.setBooking({ ...result, service, date, time: slot.time, stylistName: staff.data?.find(person => person.id === stylistId)?.name });
       flow.go("booking-confirmed");
     } catch (value) {
       setError(
@@ -125,7 +132,7 @@ export function BookingScreen() {
         <Button
           label="Confirmar mi cita"
           loading={saving}
-          disabled={!slot || !date || availability.loading}
+          disabled={!slot || !date || availability.loading || staff.loading || !!staff.error || !validStylist}
           onPress={() => void reserve()}
         />
       }
@@ -139,6 +146,11 @@ export function BookingScreen() {
         <Row label="Precio" value={money(service.price)} />
       </Card>
       {!paymentActive&&<>
+      <Text style={s.label}>Selecciona tu estilista</Text>
+      {staff.loading ? <ActivityIndicator accessibilityLabel="Consultando estilistas" /> : staff.error ? <><Text accessibilityRole="alert" style={s.error}>{staff.error}</Text><Button label="Consultar estilistas nuevamente" onPress={staff.refresh} /></> : <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {[{ id: null, name: 'Cualquier estilista disponible' }, ...(staff.data ?? [])].map(person => <Pressable key={person.id ?? 'any'} accessibilityRole="button" accessibilityLabel={person.name} accessibilityState={{ selected: stylistId === (person.id ?? undefined) }} onPress={() => { setStylistSelection({ service: service.id, id: person.id }); setSelected(null); setError(null); }} style={[s.chip, { minHeight: 44 }, stylistId === (person.id ?? undefined) && { backgroundColor: colors.accent }]}><Text style={s.label}>{person.name}</Text></Pressable>)}
+      </View>}
+      {!validStylist && <Body>El estilista seleccionado ya no está disponible. Elige otro.</Body>}
       <Text style={s.label}>Selecciona una fecha</Text>
       <Chips
         values={dates}
@@ -211,13 +223,14 @@ export function BookingScreen() {
           value={date ? appointmentDate(date) : "Por seleccionar"}
         />
         <Row label="Hora" value={slot?.time ?? "Por seleccionar"} />
+        <Row label="Estilista" value={staff.data?.find(person => person.id === stylistId)?.name ?? 'Cualquier estilista disponible'} />
         <Row label="Precio del servicio" value={money(service.price)} />
         <Body muted>
           {requiresDeposit?'La cita se confirmará después de acreditar el anticipo.':'Al confirmar se registrará una cita real en la estética. El horario se verifica nuevamente al guardar.'}
         </Body>
       </Card>
       </>}
-      {requiresDeposit&&quote&&<DepositPayment serviceId={service.id} selected={slot??null} quote={quote} refreshAvailability={availability.refresh} onActiveChange={setPaymentActive} onConfirmed={result=>{
+      {requiresDeposit&&quote&&<DepositPayment serviceId={service.id} stylistId={stylistId} selected={validStylist&&!staff.error&&!staff.loading?slot??null:null} quote={quote} refreshAvailability={availability.refresh} onActiveChange={setPaymentActive} onConfirmed={result=>{
         flow.setBooking({...result,service:{...service,name:result.serviceName,price:result.total,duration:result.duration}});
         flow.go('booking-confirmed');
       }}/>}
@@ -261,6 +274,7 @@ export function BookingConfirmedScreen() {
         <Row label="Folio" value={"#" + booking.id} />
         <Row label="Fecha" value={appointmentDate(booking.date)} />
         <Row label="Hora" value={booking.time} />
+        {!!booking.stylistName && <Row label="Estilista" value={booking.stylistName} />}
         <Row label="Estado" value={appointmentStatus(booking.status)} />
         <Row label="Total" value={money(booking.total)} />
         <Row label="Anticipo registrado" value={money(booking.deposit)} />

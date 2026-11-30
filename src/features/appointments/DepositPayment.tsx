@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useRemote } from '../api/useRemote';
 import { ApiError } from '../api/client';
 import type { BookingQuote, Slot } from './model';
+import { usePaymentReturn } from '../commerce/paymentReturnContext';
 import {
   BookingQuoteChangedError, confirmedPaidBooking, decodeAppointmentPayments, decodePaymentConfig,
   paymentMessage, pendingPayment, prepareAppointmentPayment,
@@ -15,14 +16,16 @@ import {
 
 type Props = {
   serviceId: number;
+  stylistId?: number;
   selected: Slot | null;
   quote: BookingQuote;
   refreshAvailability: () => void;
   onActiveChange: (active: boolean) => void;
   onConfirmed: (booking: ReturnType<typeof confirmedPaidBooking>) => void;
 };
-export function DepositPayment({serviceId,selected,quote,refreshAvailability,onActiveChange,onConfirmed}:Props) {
+export function DepositPayment({serviceId,stylistId,selected,quote,refreshAvailability,onActiveChange,onConfirmed}:Props) {
   const {token}=useAuth();
+  const paymentReturn=usePaymentReturn();
   const config=useRemote(token?'/payments/config':null,token,decodePaymentConfig);
   const history=useRemote(token?'/payments/my':null,token,decodeAppointmentPayments);
   const [own,setOwn]=useState<{token:string;payment:AppointmentPayment}|null>(null);
@@ -69,8 +72,8 @@ export function DepositPayment({serviceId,selected,quote,refreshAvailability,onA
     startingRef.current=true;setStarting(true);setError(null);
     try{
       let request=prepared.current?.token===token?prepared.current.request:null;
-      if(!request||request.service_id!==serviceId||request.appointment_date!==selected.date||Number(request.expected_amount)!==quote.deposit){
-        request=await prepareAppointmentPayment(token,serviceId,selected.date,quote);
+      if(!request||request.service_id!==serviceId||request.stylist_id!==stylistId||request.appointment_date!==selected.date||Number(request.expected_amount)!==quote.deposit){
+        request=await prepareAppointmentPayment(token,serviceId,selected.date,quote,fetch,stylistId);
         prepared.current={token,request};
       }
       const result=await startAppointmentPayment(token,request);
@@ -82,7 +85,7 @@ export function DepositPayment({serviceId,selected,quote,refreshAvailability,onA
   }
   async function open(){
     if(!payment)return;
-    try{if(!payment.testMode)throw Error('Solo están habilitados los pagos de prueba.');setError(null);await Linking.openURL(safePaymentUrl(payment.checkoutUrl));}
+    try{if(!payment.testMode)throw Error('Solo están habilitados los pagos de prueba.');setError(null);await paymentReturn.track(payment.id);await Linking.openURL(safePaymentUrl(payment.checkoutUrl));}
     catch(value){setError(value instanceof Error?value.message:'No se pudo abrir Mercado Pago. Pulsa Verificar pago para reintentar.');}
   }
   if(payment){
@@ -91,6 +94,7 @@ export function DepositPayment({serviceId,selected,quote,refreshAvailability,onA
     return <Card>
       <Text style={s.subheading}>Anticipo de tu cita</Text>
       <Row label="Servicio" value={payment.serviceName}/>
+      {!!payment.stylistName&&<Row label="Estilista" value={payment.stylistName}/>}
       <Row label="Fecha y hora" value={payment.date.replace('T',' ').slice(0,16)}/>
       <Row label="Anticipo" value={money(payment.amount)}/>
       <Row label="Resto en la estética" value={money(payment.remaining)}/>

@@ -1,4 +1,5 @@
 import { object } from "../api/client.ts";
+import { futureAppointment } from './activity.ts';
 export type Appointment = {
   id: number;
   serviceId: number;
@@ -151,9 +152,7 @@ export function mexicoDates() {
 }
 
 export function isUpcoming(item: Appointment) {
-  return ["pending", "confirmed", "in_process", "in_progress"].includes(
-    item.phase,
-  );
+  return futureAppointment(item, Date.now());
 }
 export function displayedStatus(item: Appointment) {
   return appointmentStatus(

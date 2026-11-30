@@ -42,6 +42,7 @@ export type Booking = {
   status: string;
   total: number;
   deposit: number;
+  stylistName?: string;
 };
 type Pending = { screen: Screen; reason: string; id?: number };
 type Flow = {

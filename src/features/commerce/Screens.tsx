@@ -67,7 +67,7 @@ export function CartScreen() {
                       flow.quantity(line.item.id, line.quantity - 1)
                     }
                   />
-                  <Text style={s.label}>{line.quantity}</Text>
+                  <Text testID={'cart-quantity-' + line.item.id} style={s.label}>{line.quantity}</Text>
                   <Button
                     label="+"
                     secondary

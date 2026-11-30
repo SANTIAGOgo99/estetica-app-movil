@@ -26,11 +26,11 @@ test('server cart survives reload and refresh picks up a change from another act
   await page.route('https://api.example.test/api/cart', route => route.fulfill({ json: { owner: 'user-1', revision: quantity, items: [{ ...product, quantity }] } }));
   await signIn(page); await page.goto('/cart');
   await expect(page.getByRole('button', { name: 'Quitar ' + product.name })).toBeVisible();
-  await expect(page.getByText('2', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('cart-quantity-3')).toHaveText('2');
   quantity = 3;
   await page.getByRole('button', { name: 'Actualizar carrito', exact: true }).click();
-  await expect(page.getByText('3', { exact: true })).toBeVisible();
-  await page.reload(); await expect(page.getByText('3', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('cart-quantity-3')).toHaveText('3');
+  await page.reload(); await expect(page.getByTestId('cart-quantity-3')).toHaveText('3');
   await page.screenshot({ path: 'output/android/evidence/cart-server-reopened.png', fullPage: true });
 });
 test('orders display backend payment and fulfillment independently', async ({ page }) => {
@@ -47,8 +47,9 @@ test('adding a product and changing its quantity uses the shared cart endpoints'
   await page.getByRole('button', { name: 'Ver carrito', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Quitar ' + product.name })).toBeVisible();
   await page.getByRole('button', { name: '+', exact: true }).click();
-  await expect(page.getByText('2', { exact: true })).toBeVisible();
-  await page.reload(); await expect(page.getByText('2', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('cart-quantity-3')).toHaveText('2');
+  await expect(page.getByTestId('badge-cart')).toHaveText('2');
+  await page.reload(); await expect(page.getByTestId('cart-quantity-3')).toHaveText('2');
   await page.getByRole('button', { name: 'Continuar compra', exact: true }).click();
   await expect(page.getByText('Pago de productos', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Consultar total actualizado', exact: true })).toBeDisabled();

@@ -6,6 +6,7 @@ import { useAuth } from '../auth/AuthProvider';
 import { useFlow } from '../interfaces/Flow';
 import { appointmentDate } from '../appointments/model';
 import { type Payment, fulfillmentLabels, paymentLabels, verifyPayment } from './payments';
+import { usePaymentReturn } from './paymentReturnContext';
 
 export function PolicyLinks() {
   const [error, setError] = useState('');
@@ -21,6 +22,7 @@ export function PaymentCard({ payment: initial, refresh }: { payment: Payment; r
 }
 function PaymentCardSession({ token, payment: initial, refresh }: { token: string | null; payment: Payment; refresh: () => void }) {
   const flow = useFlow();
+  const paymentReturn = usePaymentReturn();
   const [updated, setUpdated] = useState<{ base: Payment; payment: Payment } | null>(null), [busy, setBusy] = useState(false), [error, setError] = useState('');
   const payment = updated?.base === initial ? updated.payment : initial;
   const current = useRef(payment), mounted = useRef(true), working = useRef(false), refreshRef = useRef(refresh), cartRefresh = useRef(flow.refreshCart);
@@ -43,7 +45,7 @@ function PaymentCardSession({ token, payment: initial, refresh }: { token: strin
     const listener = AppState.addEventListener('change', state => { if (state === 'active' && ['creating', 'pending', 'refund_pending'].includes(current.current.status)) void verify(); });
     return () => listener.remove();
   }, [verify]);
-  async function open() { try { if (payment.testMode && payment.checkoutUrl) await Linking.openURL(payment.checkoutUrl); } catch { setError('No se pudo abrir Mercado Pago. Puedes reintentar desde este comprobante.'); } }
+  async function open() { try { if (payment.testMode && payment.checkoutUrl) { await paymentReturn.track(payment.id); await Linking.openURL(payment.checkoutUrl); } } catch { setError('No se pudo abrir Mercado Pago. Puedes reintentar desde este comprobante.'); } }
   const snapshot = payment.snapshot;
   return <Card>
     <Text style={s.subheading}>{payment.kind === 'products' ? 'Pedido de productos' : payment.kind === 'appointment' ? 'Anticipo de cita' : 'Saldo de servicio'}</Text>

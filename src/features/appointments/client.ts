@@ -4,6 +4,7 @@ export async function reserveAppointment(
   date: string,
   serviceId: number,
   fetcher: typeof fetch = fetch,
+  stylistId?: number,
 ) {
   const response = object(
     await apiRequest(
@@ -11,7 +12,7 @@ export async function reserveAppointment(
       {
         token,
         method: "POST",
-        body: { service_id: serviceId, appointment_date: date },
+        body: { service_id: serviceId, appointment_date: date, ...(stylistId ? { stylist_id: stylistId } : {}) },
       },
       fetcher,
     ),

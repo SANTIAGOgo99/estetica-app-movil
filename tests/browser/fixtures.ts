@@ -41,6 +41,7 @@ export async function mockApi(page: Page) {
     else if (path === '/api/payments/config') body = { payments_enabled: true, test_mode: true, pickup_enabled: true, delivery_enabled: true, shipping_note: 'Envío por separado.' };
     else if (path === '/api/payments/my') body = { payments: [] };
     else if (path === '/api/site-settings/public') body = {};
+    else if (path === '/api/agenda/booking') body = { staff: [{ user_id: 21, full_name: 'Ana de prueba' }, { user_id: 22, full_name: 'Luis de prueba' }] };
     else if (path.endsWith('/appointments/slots')) {
       const date = new URL(route.request().url()).searchParams.get('date');
       body = { all_slots: [

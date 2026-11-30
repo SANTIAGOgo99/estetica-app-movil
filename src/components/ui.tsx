@@ -1,9 +1,9 @@
-import { useState, type PropsWithChildren, type ComponentProps } from "react";
+import { useEffect, useState, type PropsWithChildren, type ComponentProps } from "react";
 import {
   ActivityIndicator,
   Image,
   KeyboardAvoidingView,
-  Platform,
+  Keyboard,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,6 +18,8 @@ import { colors, fonts } from "../theme";
 import { useFlow, type Screen } from "../features/interfaces/Flow";
 import { useAuth } from "../features/auth/AuthProvider";
 import { needsSession } from "../features/interfaces/access";
+import { useClientActivity } from '../features/account/activityContext';
+import { FormScrollView } from './KeyboardLayout';
 export type IconName = ComponentProps<typeof Feather>["name"];
 export const money = (value: number) =>
   new Intl.NumberFormat("es-MX", {
@@ -44,6 +46,9 @@ export function Icon({
       aria-hidden={true}
     />
   );
+}
+export function CountIcon({ name, count, size = 20, color = colors.ink, testID }: { name: IconName; count: number; size?: number; color?: string; testID?: string }) {
+  return <View style={{ position: 'relative' }}><Icon name={name} size={size} color={color} />{count > 0 && <View testID={testID} style={s.badge}><Text style={s.badgeText}>{count > 99 ? '99+' : count}</Text></View>}</View>;
 }
 export function Brand({ large = false }: { large?: boolean }) {
   return (
@@ -284,40 +289,53 @@ export function Page({
 }>) {
   const flow = useFlow();
   const { token } = useAuth();
+  const { upcomingCount } = useClientActivity();
+  const cartCount = flow.cart.reduce((total, line) => total + line.quantity, 0);
+  const [keyboardOpen, setKeyboardOpen] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardOpen(true));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardOpen(false));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  const compact = !scroll;
   return (
     <SafeAreaView style={s.page}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        enabled={!scroll}
+        behavior="padding"
       >
         {scroll ? (
-          <ScrollView
+          <FormScrollView
+            style={{ flex: 1 }}
+            bottomOffset={24}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
             contentContainerStyle={s.content}
           >
             {back && (
               <TextAction label="← Volver" onPress={() => flow.go(back)} />
             )}
-            <View style={{ gap: 6 }}>
+            {(title || subtitle) && <View style={{ gap: 4 }}>
               {title && <Heading>{title}</Heading>}
               {subtitle && <Body muted>{subtitle}</Body>}
-            </View>
+            </View>}
             {children}
-          </ScrollView>
+          </FormScrollView>
         ) : (
-          <View style={[s.content, { flex: 1 }]}>
+          <View style={[s.content, { flex: 1 }, compact && { paddingTop: 10, gap: 10 }]}>
             {back && (
               <TextAction label="← Volver" onPress={() => flow.go(back)} />
             )}
-            <View style={{ gap: 6 }}>
-              {title && <Heading>{title}</Heading>}
+            {(title || subtitle) && <View style={{ gap: 4 }}>
+              {title && <Text accessibilityRole="header" style={[s.heading, { fontSize: 27, lineHeight: 32 }]}>{title}</Text>}
               {subtitle && <Body muted>{subtitle}</Body>}
-            </View>
+            </View>}
             {children}
           </View>
         )}
-        {footer && <View style={s.footer}>{footer}</View>}
-        {screen && (
+        {footer && !keyboardOpen && <View style={s.footer}>{footer}</View>}
+        {screen && !keyboardOpen && (
           <View style={s.nav}>
             {tabs.filter((tab) => !!token || !needsSession(tab.screen)).map((tab) => (
               <Pressable
@@ -328,11 +346,16 @@ export function Page({
                 onPress={() => flow.go(tab.screen)}
                 style={s.navItem}
               >
+                <View style={{ position: 'relative' }}>
                 <Icon
                   name={tab.icon}
                   size={20}
                   color={screen === tab.screen ? colors.roseDeep : colors.muted}
                 />
+                {((tab.screen === 'cart' && cartCount > 0) || (tab.screen === 'appointments' && upcomingCount > 0)) && <View testID={'badge-' + tab.screen} style={s.badge} accessibilityLabel={(tab.screen === 'cart' ? cartCount + ' productos en el carrito' : upcomingCount + ' citas próximas')}>
+                  <Text style={s.badgeText}>{(tab.screen === 'cart' ? cartCount : upcomingCount) > 99 ? '99+' : tab.screen === 'cart' ? cartCount : upcomingCount}</Text>
+                </View>}
+                </View>
                 <Text
                   style={[
                     s.navLabel,
@@ -356,14 +379,14 @@ export const s = StyleSheet.create({
     width: "100%",
     maxWidth: 620,
     alignSelf: "center",
-    padding: 22,
-    gap: 20,
+    padding: 16,
+    gap: 14,
     paddingBottom: 28,
   },
   heading: {
     fontFamily: fonts.title,
-    fontSize: 34,
-    lineHeight: 40,
+    fontSize: 30,
+    lineHeight: 36,
     color: colors.dark,
   },
   subheading: {
@@ -494,4 +517,6 @@ export const s = StyleSheet.create({
     minHeight: 48,
   },
   navLabel: { fontFamily: fonts.medium, fontSize: 11, color: colors.muted },
+  badge: { position: 'absolute', top: -7, right: -12, minWidth: 19, height: 19, paddingHorizontal: 4, borderRadius: 10, backgroundColor: colors.roseDeep, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: colors.surface, fontFamily: fonts.medium, fontSize: 10, lineHeight: 14 },
 });

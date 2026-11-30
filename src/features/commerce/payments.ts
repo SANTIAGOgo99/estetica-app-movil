@@ -3,13 +3,14 @@ import { safePaymentUrl } from '../appointments/payments.ts';
 
 export const paymentLabels: Record<string, string> = { creating: 'Preparando pago', pending: 'Pendiente de pago', approved: 'Pago aprobado', rejected: 'Pago rechazado', expired: 'Intento vencido', refund_pending: 'Reembolso pendiente', refunded: 'Reembolsado', review: 'En revisión con la estética' };
 export const fulfillmentLabels: Record<string, string> = { awaiting_payment: 'Esperando pago', preparing: 'En preparación', ready: 'Listo para recoger', shipped: 'Enviado', delivered: 'Entregado', canceled: 'Cancelado' };
-export type Payment = { id: string; kind: 'appointment' | 'products' | 'service_balance'; status: string; amount: number; fulfillment: string; checkoutUrl: string | null; date: string; expiresAt: string; snapshot: Record<string, unknown>; testMode: boolean };
+export type Payment = { id: string; kind: 'appointment' | 'products' | 'service_balance'; status: string; amount: number; fulfillment: string; checkoutUrl: string | null; date: string; expiresAt: string; snapshot: Record<string, unknown>; testMode: boolean; appointmentId?: number };
 export type PaymentConfig = { enabled: boolean; testMode: boolean; pickup: boolean; delivery: boolean; shippingNote: string };
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 export function decodePayment(value: unknown): Payment {
   const p = object(value), amount = Number(p.amount);
   if (typeof p.id !== 'string' || !uuid.test(p.id) || !['appointment', 'products', 'service_balance'].includes(String(p.kind)) || typeof p.status !== 'string' || !Object.hasOwn(paymentLabels, p.status) || p.currency !== 'MXN' || !Number.isFinite(amount) || amount <= 0 || typeof p.test_mode !== 'boolean' || typeof p.expires_at !== 'string' || !Number.isFinite(Date.parse(p.expires_at))) throw Error('No se pudo interpretar el comprobante de pago.');
-  return { id: p.id, kind: p.kind as Payment['kind'], status: p.status, amount, fulfillment: typeof p.fulfillment_status === 'string' ? p.fulfillment_status : 'awaiting_payment', checkoutUrl: p.checkout_url == null ? null : safePaymentUrl(p.checkout_url), date: typeof p.created_at === 'string' ? p.created_at : '', expiresAt: p.expires_at, snapshot: object(p.snapshot), testMode: p.test_mode };
+  const appointmentId = Number(p.appointment_id);
+  return { id: p.id, kind: p.kind as Payment['kind'], status: p.status, amount, fulfillment: typeof p.fulfillment_status === 'string' ? p.fulfillment_status : 'awaiting_payment', checkoutUrl: p.checkout_url == null ? null : safePaymentUrl(p.checkout_url), date: typeof p.created_at === 'string' ? p.created_at : '', expiresAt: p.expires_at, snapshot: object(p.snapshot), testMode: p.test_mode, ...(Number.isInteger(appointmentId) && appointmentId > 0 ? { appointmentId } : {}) };
 }
 export function decodePayments(value: unknown): Payment[] {
   const p = object(value);

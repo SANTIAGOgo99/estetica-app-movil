@@ -7,6 +7,7 @@ import {
   Card,
   Empty,
   Icon,
+  CountIcon,
   Page,
   Row,
   TextAction,
@@ -60,7 +61,7 @@ export function HomeScreen() {
             borderRadius: 24,
           }}
         >
-          <Icon name="shopping-bag" />
+          <CountIcon name="shopping-cart" count={flow.cart.reduce((sum, line) => sum + line.quantity, 0)} testID="home-cart-count" />
         </Pressable>}
       </View>
       <View
