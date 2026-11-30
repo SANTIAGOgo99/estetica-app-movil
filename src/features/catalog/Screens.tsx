@@ -27,6 +27,7 @@ import { colors } from "../../theme";
 import { useCatalog } from "./useCatalog";
 import { useFlow, type Item } from "../interfaces/Flow";
 import { useAuth } from "../auth/AuthProvider";
+import { VoiceSearch } from './VoiceSearch';
 export function ItemImage({
   item,
   large = false,
@@ -107,6 +108,7 @@ export function CatalogScreen({ kind }: { kind: "services" | "products" }) {
         onChangeText={setSearch}
       />
       <Chips values={categories} value={category} onChange={setCategory} />
+      <VoiceSearch onResult={setSearch} />
       {catalog.loading ? (
         <ActivityIndicator
           accessibilityLabel="Cargando catálogo"
@@ -266,18 +268,20 @@ export function DetailScreen({ kind }: { kind: "services" | "products" }) {
                 ? "Ver carrito"
                 : "Agregar al carrito"
           }
-          disabled={!services && stock === 0}
-          onPress={() => {
+          disabled={!services && (stock === 0 || flow.cartBusy || flow.cartPending)}
+          onPress={async () => {
             if (services) flow.go("booking");
             else if (added) flow.go("cart");
             else {
-              if (flow.add(item, quantity)) setAdded(true);
+              if (await flow.add(item, quantity)) setAdded(true);
             }
           }}
         />
       }
     >
       <ItemImage item={item} large />
+      {!services && flow.cartError && <Text accessibilityRole="alert" style={s.error}>{flow.cartError}</Text>}
+      {!services && flow.cartPending && <Button label="Reintentar cambio del carrito" secondary onPress={flow.refreshCart} />}
       {!!item.brand && <Body muted>{item.brand}</Body>}
       <Row label="Precio" value={money(item.price)} />
       {!!item.size && <Row label="Presentación" value={item.size} />}

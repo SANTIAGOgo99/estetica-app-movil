@@ -17,6 +17,7 @@ import { useFlow } from "../interfaces/Flow";
 import { useRemote } from "../api/useRemote";
 import { decodeProfile } from "./model";
 import { colors } from "../../theme";
+import { Directions } from '../location/Directions';
 import {
   useAppointments,
   displayedStatus,
@@ -102,6 +103,7 @@ export function HomeScreen() {
         </Card>
       )}
       <TextAction label="Aviso de privacidad" onPress={() => flow.go("privacy")} />
+      <Directions />
       <Text style={s.subheading}>Descubre tu próximo favorito</Text>
       <View style={{ flexDirection: "row", gap: 12 }}>
         {[
@@ -241,6 +243,7 @@ export function ProfileScreen() {
         icon="shopping-bag"
         onPress={() => flow.go("cart")}
       />
+      <Button label="Mis pagos y pedidos" secondary icon="credit-card" onPress={() => flow.go('orders')} />
       {!!error && (
         <Text accessibilityRole="alert" style={s.error}>
           {error}

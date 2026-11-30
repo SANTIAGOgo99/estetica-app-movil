@@ -14,10 +14,10 @@
       "package": "com.santiagogo99.esteticaclientes",
       "versionCode": 1,
       "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
         "android.permission.READ_MEDIA_IMAGES",
@@ -49,6 +49,8 @@
       ],
       "expo-status-bar",
       "expo-secure-store",
+      ["expo-location", {"locationWhenInUsePermission":"Tu ubicación se utiliza solo para mostrar cómo llegar a la estética.","isAndroidBackgroundLocationEnabled":false,"isAndroidForegroundServiceEnabled":false,"isIosBackgroundLocationEnabled":false}],
+      ["expo-speech-recognition", {"microphonePermission":"Usa el micrófono solo para buscar servicios y productos por voz.","speechRecognitionPermission":"Convierte tu voz en texto para buscar en el catálogo."}],
       "expo-font"
     ],
     "scheme": "esteticacliente",

@@ -6,6 +6,8 @@ export const product = data.product;
 export const login = data.login;
 export const performanceData = data.performance;
 export async function mockApi(page: Page) {
+  let cartQuantity = 0, cartRevision = 0;
+  const cartRequests = new Set<string>();
   // Contrato simulado y reproducible; no acredita API/PostgreSQL ni un teléfono físico.
   await page.route('https://api.example.test/api/**', async route => {
     const path = new URL(route.request().url()).pathname;
@@ -21,10 +23,24 @@ export async function mockApi(page: Page) {
         status = 401;
         body = { error: 'Usuario no encontrado' };
       } else {
-        const claims = btoa(JSON.stringify({ role: 'client', exp: Math.floor(Date.now() / 1000) + 3600 })).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+        const claims = btoa(JSON.stringify({ id: 1, role: 'client', exp: Math.floor(Date.now() / 1000) + 3600 })).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
         body = { role: 'client', token: `e30.${claims}.test` };
       }
     } else if (path.endsWith('/users/profile')) body = data.profile;
+    else if (path === '/api/cart' || path === '/api/cart/changes') {
+      if (path.endsWith('/changes')) {
+        const change = route.request().postDataJSON();
+        if (!cartRequests.has(change.request_key)) {
+          cartRequests.add(change.request_key);
+          cartQuantity = change.operation === 'remove' ? 0 : change.operation === 'add' ? cartQuantity + change.quantity : change.quantity;
+          cartRevision++;
+        }
+      }
+      body = { owner: 'user-1', revision: cartRevision, items: cartQuantity ? [{ ...product, quantity: cartQuantity }] : [] };
+    }
+    else if (path === '/api/payments/config') body = { payments_enabled: true, test_mode: true, pickup_enabled: true, delivery_enabled: true, shipping_note: 'Envío por separado.' };
+    else if (path === '/api/payments/my') body = { payments: [] };
+    else if (path === '/api/site-settings/public') body = {};
     else if (path.endsWith('/appointments/slots')) {
       const date = new URL(route.request().url()).searchParams.get('date');
       body = { all_slots: [

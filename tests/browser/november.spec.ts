@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mockApi, login } from './fixtures';
+import { PRIVACY_NOTICE_VERSION } from '../../src/features/privacy/notice';
 
 const evidence = 'docs/evidence/noviembre-2026';
 test.beforeEach(async ({ page }) => mockApi(page));
@@ -98,7 +99,7 @@ test('NOV-05: sin consentimiento no hay POST; al aceptar se envía la versión d
   await page.getByRole('button', { name: 'Crear cuenta', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Tu cuenta está lista' })).toBeVisible();
   expect(requests).toHaveLength(1);
-  expect(requests[0].privacy_consent).toEqual({ accepted: true, version: '2026-11-19' });
+  expect(requests[0].privacy_consent).toEqual({ accepted: true, version: PRIVACY_NOTICE_VERSION });
   expect(requests[0].role).toBeUndefined();
   await capture(page, 'registro-confirmado-api-simulada');
 });

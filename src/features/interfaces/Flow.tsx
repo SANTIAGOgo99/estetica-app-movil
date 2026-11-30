@@ -3,13 +3,16 @@ import {
   useContext,
   useEffect,
   useState,
+  useRef,
+  useLayoutEffect,
   type PropsWithChildren,
 } from "react";
 import { router, type Href } from "expo-router";
 import { useAuth } from "../auth/AuthProvider";
 import { accessReason, needsSession, routePath } from "./access";
 import type { Item } from '../../domain/catalog/Item';
-import { addCartItem, updateCartQuantity, type CartLine } from '../../domain/commerce/cart';
+import { type CartLine } from '../../domain/commerce/cart';
+import { useSharedCart } from '../commerce/useSharedCart';
 export type { Item } from '../../domain/catalog/Item';
 export type { CartLine } from '../../domain/commerce/cart';
 export type Screen =
@@ -50,23 +53,30 @@ type Flow = {
   product: Item | null;
   selectProduct: (item: Item) => void;
   cart: CartLine[];
-  add: (item: Item, quantity: number) => boolean;
-  quantity: (id: number, value: number) => void;
+  add: (item: Item, quantity: number) => Promise<boolean>;
+  quantity: (id: number, value: number) => Promise<boolean>;
+  cartBusy: boolean;
+  cartPending: boolean;
+  cartError: string | null;
+  refreshCart: () => void;
+  reviewCart: () => void;
   booking: Booking | null;
   setBooking: (value: Booking | null) => void;
 };
 const Context = createContext<Flow | null>(null);
 export function FlowProvider({ children }: PropsWithChildren) {
   const { token } = useAuth();
+  const currentToken = useRef(token);
+  useLayoutEffect(() => { currentToken.current = token; }, [token]);
   const [service, selectService] = useState<Item | null>(null);
   const [product, selectProduct] = useState<Item | null>(null);
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const sharedCart = useSharedCart(token);
+  const cart = sharedCart.lines;
   const [booking, setBooking] = useState<Booking | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [sessionToken, setSessionToken] = useState(token);
   if (sessionToken !== token) {
     setSessionToken(token);
-    setCart([]);
     setBooking(null);
     if (!token) setPending(null);
   }
@@ -104,16 +114,16 @@ export function FlowProvider({ children }: PropsWithChildren) {
       ) as Href,
     );
   }
-  function add(item: Item, amount: number) {
+  async function add(item: Item, amount: number) {
     if (!requireSession("product-detail")) return false;
     const stock = item.stock ?? 0;
     if (stock <= 0 || !Number.isInteger(amount) || amount < 1) return false;
-    setCart(previous => addCartItem(previous, item, amount));
-    return true;
+    if (amount > stock) return false;
+    return await sharedCart.session?.change('add', item.id, amount) ?? false;
   }
-  function quantity(id: number, value: number) {
-    if (!token || !Number.isInteger(value)) return;
-    setCart(previous => updateCartQuantity(previous, id, value));
+  async function quantity(id: number, value: number) {
+    if (!token || !Number.isInteger(value) || value < 0) return false;
+    return await sharedCart.session?.change(value === 0 ? 'remove' : 'set', id, value || undefined) ?? false;
   }
   return (
     <Context.Provider
@@ -126,10 +136,15 @@ export function FlowProvider({ children }: PropsWithChildren) {
         product,
         selectProduct,
         cart,
+        cartBusy: sharedCart.busy,
+        cartPending: sharedCart.pending,
+        cartError: sharedCart.error,
+        refreshCart: () => { void sharedCart.session?.refresh(); },
+        reviewCart: () => { void sharedCart.session?.discardPending().catch(() => undefined); },
         add,
         quantity,
         booking,
-        setBooking,
+        setBooking: value => { if (currentToken.current === token) setBooking(value); },
       }}
     >
       {children}

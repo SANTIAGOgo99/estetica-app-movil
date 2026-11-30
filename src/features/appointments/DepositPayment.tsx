@@ -65,7 +65,7 @@ export function DepositPayment({serviceId,selected,quote,refreshAvailability,onA
     return()=>{clearInterval(timer);listener.remove();};
   },[paymentId,paymentStatus,verify]);
   async function start(){
-    if(!token||!selected||!accepted||!config.data?.enabled||history.loading||history.error||payment||startingRef.current)return;
+    if(!token||!selected||!accepted||!config.data?.enabled||!config.data.testMode||history.loading||history.error||payment||startingRef.current)return;
     startingRef.current=true;setStarting(true);setError(null);
     try{
       let request=prepared.current?.token===token?prepared.current.request:null;
@@ -82,7 +82,7 @@ export function DepositPayment({serviceId,selected,quote,refreshAvailability,onA
   }
   async function open(){
     if(!payment)return;
-    try{setError(null);await Linking.openURL(safePaymentUrl(payment.checkoutUrl));}
+    try{if(!payment.testMode)throw Error('Solo están habilitados los pagos de prueba.');setError(null);await Linking.openURL(safePaymentUrl(payment.checkoutUrl));}
     catch(value){setError(value instanceof Error?value.message:'No se pudo abrir Mercado Pago. Pulsa Verificar pago para reintentar.');}
   }
   if(payment){
@@ -114,7 +114,7 @@ export function DepositPayment({serviceId,selected,quote,refreshAvailability,onA
       <Text style={s.body}>{accepted?'☑':'☐'} Acepto las condiciones del anticipo y la política de cancelación.</Text>
     </Pressable>
     <TextAction label="Ver política de cancelación" onPress={()=>{void Linking.openURL('https://esteticaa-frontend-ten.vercel.app/cancelaciones').catch(()=>setError('No se pudo abrir la política. Consulta el sitio de la estética.'));}}/>
-    <Button label="Continuar al anticipo" loading={starting} disabled={!selected||!accepted||config.loading||history.loading||!!config.error||!!history.error||!config.data?.enabled} onPress={()=>void start()}/>
+    <Button label="Continuar al anticipo" loading={starting} disabled={!selected||!accepted||config.loading||history.loading||!!config.error||!!history.error||!config.data?.enabled||!config.data.testMode} onPress={()=>void start()}/>
     {(config.error||history.error)&&<><Text accessibilityRole="alert" style={s.error}>{config.error||history.error}</Text><TextAction label="Volver a consultar pagos" onPress={()=>{config.refresh();history.refresh();}}/></>}
     {!config.loading&&config.data&&!config.data.enabled&&<Text accessibilityRole="alert" style={s.error}>Los pagos en línea no están habilitados. Contacta a la estética antes de reservar.</Text>}
     {!!error&&<Text accessibilityRole="alert" style={s.error}>{error}</Text>}

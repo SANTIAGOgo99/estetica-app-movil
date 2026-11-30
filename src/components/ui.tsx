@@ -262,6 +262,7 @@ const tabs: { screen: Screen; label: string; icon: IconName }[] = [
   { screen: "home", label: "Inicio", icon: "home" },
   { screen: "services", label: "Servicios", icon: "scissors" },
   { screen: "products", label: "Productos", icon: "shopping-bag" },
+  { screen: "cart", label: "Carrito", icon: "shopping-cart" },
   { screen: "appointments", label: "Citas", icon: "calendar" },
   { screen: "profile", label: "Perfil", icon: "user" },
 ];

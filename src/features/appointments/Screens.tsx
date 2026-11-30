@@ -20,6 +20,7 @@ import { useFlow } from "../interfaces/Flow";
 import { useAuth } from "../auth/AuthProvider";
 import { useRemote } from "../api/useRemote";
 import { DepositPayment } from './DepositPayment';
+import { AppointmentActions } from './AppointmentActions';
 import {
   decodeSlots,
   mexicoDates,
@@ -317,12 +318,12 @@ export function AppointmentsScreen() {
             </View>
             <Row label="Folio" value={"#" + item.id} />
             <Row label="Fecha y hora" value={appointmentDate(item.date)} />
+            {!!item.stylistName && <Row label="Estilista" value={item.stylistName} />}
+            {!!item.duration && <Row label="Duración" value={item.duration + ' minutos'} />}
             <Row label="Total" value={money(item.price)} />
             <Row label="Anticipo registrado" value={money(item.deposit)} />
-            <Row label="Saldo" value={money(item.price - item.deposit)} />
-            <Body muted>
-              Para cambiar o cancelar una cita, contacta a la estética.
-            </Body>
+            <Row label="Saldo actual" value={money(item.remaining)} />
+            <AppointmentActions appointment={item} refresh={appointments.refresh} />
           </Card>
         ))
       )}

@@ -1,4 +1,5 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { AppState } from 'react-native';
 import { useFocusEffect } from "expo-router";
 import { apiRequest } from "./client";
 export function useRemote<T>(
@@ -15,6 +16,11 @@ export function useRemote<T>(
   } | null>(null);
   const [revision, setRevision] = useState(0);
   const refresh = useCallback(() => setRevision((n) => n + 1), []);
+  useEffect(() => {
+    if (!path) return;
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') refresh(); });
+    return () => listener.remove();
+  }, [path, refresh]);
   useFocusEffect(useCallback(() => {
     if (!path) return;
     const controller = new AbortController();

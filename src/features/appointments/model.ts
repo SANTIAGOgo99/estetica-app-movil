@@ -9,6 +9,11 @@ export type Appointment = {
   price: number;
   deposit: number;
   duration: number;
+  remaining: number;
+  stylistName?: string;
+  stylistId?: number;
+  canReschedule: boolean;
+  minutesUntil?: number;
 };
 export type Slot = {
   time: string;
@@ -55,6 +60,11 @@ export function decodeAppointments(value: unknown): Appointment[] {
       price: Number(item.total_amount),
       deposit: Number(item.deposit_amount) || 0,
       duration: Number(item.duration_minutes) || 0,
+      remaining: Number.isFinite(Number(item.remaining_amount)) && item.remaining_amount != null ? Math.max(0, Number(item.remaining_amount)) : Math.max(0, Number(item.total_amount) - (Number(item.deposit_amount) || 0)),
+      stylistName: typeof item.stylist_name === 'string' ? item.stylist_name : undefined,
+      stylistId: Number.isInteger(Number(item.stylist_id)) && Number(item.stylist_id) > 0 ? Number(item.stylist_id) : undefined,
+      canReschedule: item.can_reschedule === true,
+      minutesUntil: item.minutes_until_appointment != null && Number.isFinite(Number(item.minutes_until_appointment)) ? Number(item.minutes_until_appointment) : undefined,
     };
   });
 }
